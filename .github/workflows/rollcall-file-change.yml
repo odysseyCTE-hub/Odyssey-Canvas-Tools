@@ -149,12 +149,12 @@ jobs:
             }
 
             const reviewOption = alertField.options.find(
-              option => option.name === '🔔 Review Update'
+              option => option.name === '🔔Review Update'
             );
 
             if (!reviewOption) {
               throw new Error(
-                'The Update Alert field does not contain the option 🔔 Review Update.'
+                'The Update Alert field does not contain the option 🔔Review Update.'
               );
             }
 
