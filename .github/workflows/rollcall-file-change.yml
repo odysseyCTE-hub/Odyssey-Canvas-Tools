@@ -87,21 +87,19 @@ jobs:
             const projectData = await projectGraphql(`
               query {
                 user(login: "odysseyCTE-hub") {
-                  projectsV2(first: 100) {
-                    nodes {
-                      id
-                      number
-                      title
-                      fields(first: 100) {
-                        nodes {
-                          __typename
-                          ... on ProjectV2SingleSelectField {
+                  projectV2(number: 1) {
+                    id
+                    number
+                    title
+                    fields(first: 100) {
+                      nodes {
+                        __typename
+                        ... on ProjectV2SingleSelectField {
+                          id
+                          name
+                          options {
                             id
                             name
-                            options {
-                              id
-                              name
-                            }
                           }
                         }
                       }
@@ -111,15 +109,11 @@ jobs:
               }
             `);
 
-            const project = projectData.user.projectsV2.nodes.find(
-              item =>
-                item.number === 1 &&
-                item.title === 'Development & Improvement Tracker'
-            );
+            const project = projectData.user.projectV2;
 
-            if (!project) {
+            if (!project || project.title !== 'Development & Improvement Tracker') {
               throw new Error(
-                'Could not find Project #1 (Development & Improvement Tracker) under user odysseyCTE-hub.'
+                'GitHub did not return Project #1 (Development & Improvement Tracker) for user odysseyCTE-hub. Check that the PROJECT_TOKEN belongs to an account with access to this project.'
               );
             }
 
