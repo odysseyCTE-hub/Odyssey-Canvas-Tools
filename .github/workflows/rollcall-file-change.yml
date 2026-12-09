@@ -86,7 +86,11 @@ jobs:
 
             const projectData = await projectGraphql(`
               query {
+                viewer {
+                  login
+                }
                 user(login: "odysseyCTE-hub") {
+                  login
                   projectV2(number: 1) {
                     id
                     number
@@ -109,11 +113,17 @@ jobs:
               }
             `);
 
-            const project = projectData.user.projectV2;
+            const authenticatedLogin = projectData.viewer?.login || '(unknown)';
+            const targetUserLogin = projectData.user?.login || '(not returned)';
+            const project = projectData.user?.projectV2 || null;
+
+            core.info(`Projects token authenticated as: ${authenticatedLogin}`);
+            core.info(`Project owner lookup returned: ${targetUserLogin}`);
+            core.info(`Project #1 returned: ${project ? project.title : 'NO'}`);
 
             if (!project || project.title !== 'Development & Improvement Tracker') {
               throw new Error(
-                'GitHub did not return Project #1 (Development & Improvement Tracker) for user odysseyCTE-hub. Check that the PROJECT_TOKEN belongs to an account with access to this project.'
+                `Project lookup failed. Token account: ${authenticatedLogin}. Target account: ${targetUserLogin}. Project #1 was not visible to this token.`
               );
             }
 
