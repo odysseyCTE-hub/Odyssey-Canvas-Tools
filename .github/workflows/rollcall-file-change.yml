@@ -121,7 +121,7 @@ jobs:
             core.info(`Project owner lookup returned: ${targetUserLogin}`);
             core.info(`Project #1 returned: ${project ? project.title : 'NO'}`);
 
-            if (!project || project.title !== 'Development & Improvement Tracker') {
+            if (!project || project.title !== 'Development and Improvement Tracker') {
               throw new Error(
                 `Project lookup failed. Token account: ${authenticatedLogin}. Target account: ${targetUserLogin}. Project #1 was not visible to this token.`
               );
@@ -213,7 +213,7 @@ jobs:
 
               if (!projectItem) {
                 core.warning(
-                  `Issue #${issue.number} matched a changed file but was not found on the Development & Improvement Tracker. No Project alert was set.`
+                  `Issue #${issue.number} matched a changed file but was not found on the Development and Improvement Tracker. No Project alert was set.`
                 );
               } else {
                 await projectGraphql(`
