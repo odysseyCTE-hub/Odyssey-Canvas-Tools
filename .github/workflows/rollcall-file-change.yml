@@ -1,0 +1,60 @@
+
+name: Roll Call Button File Change Watcher
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'zoom-csv-to-rollcall.user.js'
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  notify-issue:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Notify the related improvement issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issueNumber = 1;
+            const fileName = 'zoom-csv-to-rollcall.user.js';
+
+            const issue = await github.rest.issues.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber
+            });
+
+            if (issue.data.state !== 'open') {
+              core.info(`Issue #${issueNumber} is already closed. No comment needed.`);
+              return;
+            }
+
+            const commitUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/commit/${context.sha}`;
+
+            const message = [
+              '🔔 **Roll Call Button file updated!**',
+              '',
+              `GitHub detected a change to \`${fileName}\`.`,
+              '',
+              `[View the change](${commitUrl})`,
+              '',
+              '**Does this update address the improvement described in this issue?**',
+              '',
+              '- If yes, reply to this comment confirming the improvement is complete.',
+              '- If not, leave the issue open and continue working.',
+              '',
+              'This notification does not automatically close the issue.'
+            ].join('\n');
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber,
+              body: message
+            });
