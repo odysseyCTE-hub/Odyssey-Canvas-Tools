@@ -86,10 +86,11 @@ jobs:
 
             const projectData = await projectGraphql(`
               query {
-                viewer {
+                user(login: "odysseyCTE-hub") {
                   projectsV2(first: 100) {
                     nodes {
                       id
+                      number
                       title
                       fields(first: 100) {
                         nodes {
@@ -110,13 +111,15 @@ jobs:
               }
             `);
 
-            const project = projectData.viewer.projectsV2.nodes.find(
-              item => item.title === 'Development & Improvement Tracker'
+            const project = projectData.user.projectsV2.nodes.find(
+              item =>
+                item.number === 1 &&
+                item.title === 'Development & Improvement Tracker'
             );
 
             if (!project) {
               throw new Error(
-                'Could not find the user-owned Project named Development & Improvement Tracker.'
+                'Could not find Project #1 (Development & Improvement Tracker) under user odysseyCTE-hub.'
               );
             }
 
