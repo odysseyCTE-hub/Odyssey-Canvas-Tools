@@ -1,60 +1,111 @@
 
-name: Roll Call Button File Change Watcher
+name: Improvement File Watcher
 
 on:
   push:
     branches:
       - main
-    paths:
-      - 'zoom-csv-to-rollcall.user.js'
 
 permissions:
   contents: read
   issues: write
 
 jobs:
-  notify-issue:
+  check-changed-files:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Notify the related improvement issue
+      - name: Find matching improvement issues
         uses: actions/github-script@v7
         with:
           script: |
-            const issueNumber = 1;
-            const fileName = 'zoom-csv-to-rollcall.user.js';
+            const { owner, repo } = context.repo;
 
-            const issue = await github.rest.issues.get({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: issueNumber
-            });
+            const before = context.payload.before;
+            const after = context.payload.after;
 
-            if (issue.data.state !== 'open') {
-              core.info(`Issue #${issueNumber} is already closed. No comment needed.`);
+            if (!before || /^0+$/.test(before)) {
+              core.info('Initial commit detected. Nothing to compare.');
               return;
             }
 
-            const commitUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/commit/${context.sha}`;
-
-            const message = [
-              '🔔 **Roll Call Button file updated!**',
-              '',
-              `GitHub detected a change to \`${fileName}\`.`,
-              '',
-              `[View the change](${commitUrl})`,
-              '',
-              '**Does this update address the improvement described in this issue?**',
-              '',
-              '- If yes, reply to this comment confirming the improvement is complete.',
-              '- If not, leave the issue open and continue working.',
-              '',
-              'This notification does not automatically close the issue.'
-            ].join('\n');
-
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: issueNumber,
-              body: message
+            const comparison = await github.rest.repos.compareCommits({
+              owner,
+              repo,
+              base: before,
+              head: after
             });
+
+            const changedFiles = new Set(
+              (comparison.data.files || []).map(file => file.filename)
+            );
+
+            if (changedFiles.size === 0) {
+              core.info('No changed files found.');
+              return;
+            }
+
+            const issues = await github.paginate(
+              github.rest.issues.listForRepo,
+              {
+                owner,
+                repo,
+                state: 'open',
+                per_page: 100
+              }
+            );
+
+            let notifications = 0;
+
+            for (const issue of issues) {
+              if (issue.pull_request || !issue.body) continue;
+
+              const matches = [
+                ...issue.body.matchAll(
+                  /^\s*Tracked file:\s*`?([^`\r\n]+?)`?\s*$/gim
+                )
+              ];
+
+              const trackedFiles = matches.map(match => match[1].trim());
+
+              const matchingFiles = trackedFiles.filter(
+                file => changedFiles.has(file)
+              );
+
+              if (matchingFiles.length === 0) continue;
+
+              const fileList = matchingFiles
+                .map(file => `- \`${file}\``)
+                .join('\n');
+
+              const commitUrl =
+                `${context.serverUrl}/${owner}/${repo}/commit/${after}`;
+
+              const message = [
+                '🔔 **A tracked improvement file has been updated!**',
+                '',
+                `This issue tracks the following changed file(s):`,
+                fileList,
+                '',
+                `[View the commit](${commitUrl})`,
+                '',
+                '**Does this update complete the improvement described in this issue?**',
+                '',
+                '- If yes, confirm below and close the issue when you are ready.',
+                '- If not, leave the issue open and continue working.',
+                '',
+                'This notification does not automatically close the issue or change its Project status.'
+              ].join('\n');
+
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: issue.number,
+                body: message
+              });
+
+              notifications++;
+              core.info(`Notified issue #${issue.number}`);
+            }
+
+            core.info(`Finished. ${notifications} issue(s) notified.`);
