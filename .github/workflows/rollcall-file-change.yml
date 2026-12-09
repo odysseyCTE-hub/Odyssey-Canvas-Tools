@@ -82,19 +82,22 @@ jobs:
                 `${context.serverUrl}/${owner}/${repo}/commit/${after}`;
 
               const message = [
-                '🔔 **A tracked improvement file has been updated!**',
+                '🔔 **A tracked improvement file has changed.**',
                 '',
-                `This issue tracks the following changed file(s):`,
+                'GitHub detected a change to:',
                 fileList,
                 '',
-                `[View the commit](${commitUrl})`,
+                `[Review the changes](${commitUrl})`,
                 '',
-                '**Does this update complete the improvement described in this issue?**',
+                '**Your improvement remains open.** This notification does not change its Project status or mark it complete.',
                 '',
-                '- If yes, confirm below and close the issue when you are ready.',
-                '- If not, leave the issue open and continue working.',
+                'When appropriate, you can update its status:',
+                '- 🛠 **In Progress** while development continues.',
+                '- 🧪 **Testing** when it is ready to be tested.',
+                '- Keep it open if more work is needed.',
+                '- Close it only after you have confirmed the improvement is complete.',
                 '',
-                'This notification does not automatically close the issue or change its Project status.'
+                'You remain in control of the development and completion process.'
               ].join('\n');
 
               await github.rest.issues.createComment({
